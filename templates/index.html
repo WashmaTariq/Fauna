@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fauna — Animal Deduction Engine</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --sky-top: #a8d8ea;
+            --sky-mid: #d4f1f4;
+            --sky-bot: #eefcfc;
+            --grass: #a8e6cf;
+            --grass-dark: #88d8b0;
+            --accent: #ff9a8b;
+            --accent-2: #ff6b6b;
+            --sun: #fdffb6;
+            --card: #ffffff;
+            --text: #2d3436;
+            --text-light: #5d6d7e;
+            --shadow: rgba(45, 52, 54, 0.08);
+            --yes: #55efc4;
+            --yes-dark: #00b894;
+            --no: #ff7675;
+            --no-dark: #d63031;
+            --sometimes: #ffeaa7;
+            --sometimes-dark: #fdcb6e;
+            --unknown: #dfe6e9;
+            --unknown-dark: #b2bec3;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Nunito', -apple-system, sans-serif;
+            background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 40%, var(--sky-bot) 100%);
+            min-height: 100vh;
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ── Decorative background clouds ── */
+        .cloud {
+            position: fixed;
+            background: rgba(255,255,255,0.6);
+            border-radius: 50px;
+            z-index: 0;
+            pointer-events: none;
+        }
+        .cloud::before, .cloud::after {
+            content: '';
+            position: absolute;
+            background: rgba(255,255,255,0.6);
+            border-radius: 50%;
+        }
+        .cloud-1 { width: 120px; height: 40px; top: 10%; left: 5%; animation: floatCloud 20s ease-in-out infinite; }
+        .cloud-1::before { width: 50px; height: 50px; top: -25px; left: 15px; }
+        .cloud-1::after { width: 40px; height: 40px; top: -15px; left: 55px; }
+        .cloud-2 { width: 100px; height: 35px; top: 25%; right: 8%; animation: floatCloud 25s ease-in-out infinite reverse; }
+        .cloud-2::before { width: 45px; height: 45px; top: -22px; left: 12px; }
+        .cloud-2::after { width: 35px; height: 35px; top: -12px; left: 50px; }
+        .cloud-3 { width: 140px; height: 45px; bottom: 20%; left: 10%; animation: floatCloud 30s ease-in-out infinite 5s; }
+        .cloud-3::before { width: 55px; height: 55px; top: -28px; left: 20px; }
+        .cloud-3::after { width: 45px; height: 45px; top: -18px; left: 65px; }
+
+        @keyframes floatCloud {
+            0%, 100% { transform: translateX(0) translateY(0); }
+            50% { transform: translateX(20px) translateY(-5px); }
+        }
+
+        /* ── Grass bottom decoration ── */
+        .grass-decor {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 80px;
+            background: linear-gradient(180deg, transparent, var(--grass));
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 480px;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .screen {
+            display: none;
+            animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        .screen.active { display: block; }
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.85) translateY(20px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 32px;
+            padding: 36px 28px;
+            box-shadow:
+                0 10px 40px var(--shadow),
+                0 2px 8px rgba(0,0,0,0.04);
+            border: 3px solid rgba(255,255,255,0.8);
+            position: relative;
+            overflow: hidden;
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 20%, rgba(168,230,207,0.15), transparent 50%);
+            pointer-events: none;
+        }
+
+        /* ── START SCREEN ── */
+        .start-screen { text-align: center; }
+        .logo-wrap {
+            margin-bottom: 28px;
+            position: relative;
+            display: inline-block;
+        }
+        .logo-icon {
+            display: block;
+            margin: 0 auto 16px;
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.5rem;
+            box-shadow: 0 8px 24px rgba(255,107,107,0.3);
+            animation: bounce 2s ease-in-out infinite;
+            position: relative;
+            z-index: 1;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        .logo-text {
+            font-size: 3rem;
+            font-weight: 900;
+            color: var(--text);
+            letter-spacing: -1px;
+            text-shadow: 2px 2px 0px rgba(0,0,0,0.05);
+        }
+        .logo-tagline {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-top: 6px;
+        }
+
+        .start-desc {
+            color: var(--text-light);
+            font-size: 1rem;
+            line-height: 1.7;
+            margin: 24px 0 32px;
+            font-weight: 600;
+        }
+        .start-desc strong { color: var(--text); font-weight: 800; }
+
+        .btn {
+            background: linear-gradient(180deg, var(--grass) 0%, var(--grass-dark) 100%);
+            border: none;
+            color: var(--text);
+            padding: 18px 48px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            font-family: inherit;
+            letter-spacing: 0.5px;
+            box-shadow: 0 6px 20px rgba(136,216,176,0.4), inset 0 -2px 0 rgba(0,0,0,0.05);
+            position: relative;
+            overflow: hidden;
+            text-transform: uppercase;
+        }
+        .btn:hover {
+            transform: translateY(-3px) scale(1.03);
+            box-shadow: 0 10px 30px rgba(136,216,176,0.5);
+        }
+        .btn:active {
+            transform: translateY(1px) scale(0.98);
+            box-shadow: 0 3px 10px rgba(136,216,176,0.3);
+        }
+
+        .how-to {
+            margin-top: 28px;
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(253,255,182,0.4), rgba(255,154,139,0.15));
+            border-radius: 20px;
+            text-align: left;
+            border: 2px solid rgba(255,255,255,0.6);
+        }
+        .how-to h3 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--accent-2);
+            margin-bottom: 8px;
+            font-weight: 800;
+        }
+        .how-to p {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            line-height: 1.6;
+            font-weight: 600;
+        }
+
+        /* ── GAME HEADER ── */
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 0 8px;
+        }
+        .game-logo {
+            font-weight: 900;
+            font-size: 1.3rem;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-shadow: 1px 1px 0 rgba(0,0,0,0.05);
+        }
+        .game-logo span {
+            color: var(--text-light);
+            font-weight: 700;
+            font-size: 0.85rem;
+            margin-left: 4px;
+        }
+        .turn-pill {
+            background: linear-gradient(135deg, var(--sun), #fff);
+            color: var(--text);
+            padding: 8px 16px;
+            border-radius: 50px;
+            font-size: 0.85rem;
+            font-weight: 800;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border: 2px solid rgba(255,255,255,0.8);
+        }
+
+        /* ── PROGRESS ── */
+        .progress-wrap { margin-bottom: 24px; padding: 0 8px; }
+        .progress-track {
+            height: 16px;
+            background: rgba(0,0,0,0.04);
+            border-radius: 50px;
+            overflow: hidden;
+            border: 2px solid rgba(255,255,255,0.6);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--grass), var(--sky-top), var(--accent));
+            border-radius: 50px;
+            transition: width 0.7s cubic-bezier(.4,0,.2,1);
+            box-shadow: 0 0 12px rgba(168,216,207,0.4);
+            position: relative;
+        }
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            right: -2px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 12px;
+            height: 12px;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 0 8px rgba(0,0,0,0.1);
+        }
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 0.75rem;
+            color: var(--text-light);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* ── QUESTION CARD ── */
+        .q-card { text-align: center; margin-bottom: 24px; position: relative; }
+        .q-eyebrow {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: var(--accent-2);
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+        .q-bubble {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 64px; height: 64px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: white;
+            font-weight: 900;
+            font-size: 1.4rem;
+            margin-bottom: 18px;
+            box-shadow: 0 6px 20px rgba(255,107,107,0.3);
+            border: 4px solid rgba(255,255,255,0.4);
+            animation: wobble 3s ease-in-out infinite;
+        }
+        @keyframes wobble {
+            0%, 100% { transform: rotate(-3deg); }
+            50% { transform: rotate(3deg); }
+        }
+        .q-text {
+            font-size: 1.5rem;
+            font-weight: 800;
+            line-height: 1.35;
+            min-height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text);
+            text-wrap: balance;
+        }
+        .conf-pill {
+            display: inline-block;
+            margin-top: 16px;
+            padding: 6px 16px;
+            border-radius: 50px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            border: 2px solid;
+            background: rgba(255,255,255,0.5);
+        }
+        .conf-EXPLORING  { color:#74b9ff; border-color:#74b9ff; }
+        .conf-NARROWING  { color:#fdcb6e; border-color:#fdcb6e; }
+        .conf-CONVERGING { color:#ff9a8b; border-color:#ff9a8b; }
+        .conf-CERTAIN    { color:#55efc4; border-color:#55efc4; }
+        .conf-RESOLVED   { color:#ff7675; border-color:#ff7675; }
+
+        /* ── ANSWER BUTTONS ── */
+        .answers-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .ans-btn {
+            padding: 20px 16px;
+            border: 3px solid rgba(255,255,255,0.8);
+            background: white;
+            color: var(--text);
+            border-radius: 20px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            position: relative;
+            overflow: hidden;
+            opacity: 0;
+            transform: translateY(12px) scale(0.95);
+            animation: staggerPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        .ans-btn:nth-child(1) { animation-delay: 0.05s; }
+        .ans-btn:nth-child(2) { animation-delay: 0.1s; }
+        .ans-btn:nth-child(3) { animation-delay: 0.15s; }
+        .ans-btn:nth-child(4) { animation-delay: 0.2s; }
+        @keyframes staggerPop { to { opacity: 1; transform: translateY(0) scale(1); } }
+
+        .ans-btn:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+        .ans-btn:active { transform: translateY(1px) scale(0.97); }
+        .ans-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; box-shadow: none; }
+
+        .ans-btn.yes       { background: linear-gradient(180deg, var(--yes), var(--yes-dark)); color: white; }
+        .ans-btn.no        { background: linear-gradient(180deg, var(--no), var(--no-dark)); color: white; }
+        .ans-btn.sometimes { background: linear-gradient(180deg, var(--sometimes), var(--sometimes-dark)); color: var(--text); }
+        .ans-btn.unknown   { background: linear-gradient(180deg, #dfe6e9, #b2bec3); color: var(--text); }
+
+        /* ── INFO PANEL ── */
+        .info-panel {
+            background: rgba(255,255,255,0.6);
+            border: 2px solid rgba(255,255,255,0.8);
+            border-radius: 20px;
+            padding: 20px;
+            font-size: 0.85rem;
+            backdrop-filter: blur(10px);
+        }
+        .info-row { margin-bottom: 12px; }
+        .info-row:last-child { margin-bottom: 0; }
+        .info-label { color: var(--accent-2); font-weight: 800; text-transform: uppercase; letter-spacing: 2px; font-size: 0.68rem; margin-bottom: 4px; }
+        .info-val   { color: var(--text-light); line-height: 1.5; font-weight: 600; }
+
+        /* ── LOADING ── */
+        .loading { display: none; text-align: center; padding: 32px; }
+        .loading.active { display: block; }
+        .spinner-wrap { position: relative; width: 60px; height: 60px; margin: 0 auto 16px; }
+        .spinner {
+            width: 60px; height: 60px;
+            border: 5px solid rgba(255,154,139,0.15);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-text { color: var(--text-light); font-size: 1rem; font-weight: 700; }
+
+        /* ── RESULT SCREENS ── */
+        .result-icon { font-size: 5rem; margin-bottom: 16px; animation: bounce 1s ease-in-out infinite; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1)); }
+        .result-title { font-size: 2rem; font-weight: 900; margin-bottom: 8px; color: var(--text); text-shadow: 2px 2px 0 rgba(0,0,0,0.05); }
+        .result-sub   { color: var(--text-light); font-size: 1.05rem; margin-bottom: 24px; font-weight: 700; }
+
+        .answer-reveal {
+            background: linear-gradient(135deg, rgba(168,230,207,0.3), rgba(253,255,182,0.3));
+            border: 3px solid rgba(255,255,255,0.8);
+            border-radius: 24px;
+            padding: 28px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.05);
+        }
+        .answer-reveal-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 3px; color: var(--accent-2); margin-bottom: 8px; font-weight: 800; }
+        .answer-reveal-val   { font-size: 1.8rem; font-weight: 900; color: var(--text); }
+
+        .summary-box {
+            background: rgba(255,255,255,0.6);
+            border: 2px solid rgba(255,255,255,0.8);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: none;
+            backdrop-filter: blur(10px);
+        }
+        .summary-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 3px; color: var(--accent-2); margin-bottom: 8px; font-weight: 800; }
+        .summary-text  { color: var(--text-light); font-size: 0.9rem; line-height: 1.7; font-weight: 600; }
+
+        .deduction-box {
+            text-align: left;
+            background: rgba(255,255,255,0.6);
+            border: 2px solid rgba(255,255,255,0.8);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: none;
+            backdrop-filter: blur(10px);
+        }
+        .deduction-box h4 { color: var(--accent-2); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 3px; margin-bottom: 10px; font-weight: 800; }
+        .deduction-box ol { color: var(--text-light); padding-left: 20px; line-height: 1.8; font-size: 0.85rem; font-weight: 600; }
+
+        .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .btn-ghost {
+            background: rgba(255,255,255,0.5);
+            border: 2px solid rgba(255,255,255,0.8);
+            color: var(--text-light);
+            padding: 16px;
+            font-size: 0.95rem;
+            font-weight: 800;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .btn-ghost:hover { background: white; color: var(--text); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.08); }
+
+        /* ── CORRECTION ── */
+        .correction-input {
+            width: 100%;
+            padding: 18px 22px;
+            background: rgba(255,255,255,0.6);
+            border: 3px solid rgba(255,255,255,0.8);
+            border-radius: 20px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            outline: none;
+            transition: all 0.2s ease;
+            font-weight: 700;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .correction-input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(255,154,139,0.15); }
+        .correction-input::placeholder { color: var(--text-light); font-weight: 600; }
+
+        @media (max-width: 520px) {
+            .container { padding: 16px; }
+            .card { padding: 28px 20px; border-radius: 24px; }
+            .logo-text { font-size: 2.4rem; }
+            .logo-icon { width: 80px; height: 80px; font-size: 2.8rem; }
+            .q-text { font-size: 1.25rem; min-height: 60px; }
+            .answers-grid { grid-template-columns: 1fr; gap: 10px; }
+            .game-header { flex-direction: column; gap: 8px; text-align: center; }
+            .btn-grid { grid-template-columns: 1fr; }
+            .cloud { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="cloud cloud-1"></div>
+    <div class="cloud cloud-2"></div>
+    <div class="cloud cloud-3"></div>
+    <div class="grass-decor"></div>
+
+    <div class="container">
+
+        <!-- ── START SCREEN ── -->
+        <div id="start-screen" class="screen active start-screen">
+            <div class="card">
+                <div class="logo-wrap">
+                    <div class="logo-icon">🐾</div>
+                    <div class="logo-text">FAUNA</div>
+                    <div class="logo-tagline">Animal Deduction Engine</div>
+                </div>
+
+                <p class="start-desc">
+                    Think of any <strong>animal</strong> — wild, domestic, aquatic, aerial, tiny or enormous.
+                    I'll deduce it in <strong>20 questions or less</strong> using pure logic.
+                </p>
+
+                <button class="btn" onclick="startGame()">Begin Deduction</button>
+
+                <div class="how-to">
+                    <h3>How it works</h3>
+                    <p>
+                        Think of an animal (lion, salmon, butterfly, whale…).
+                        Answer each yes/no question honestly.
+                        <strong>Sometimes</strong> means it's occasionally true.
+                        <strong>Unknown</strong> means you're unsure — Fauna will work around it.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── GAME SCREEN ── -->
+        <div id="game-screen" class="screen">
+            <div class="game-header">
+                <div class="game-logo">
+                    🐾 FAUNA
+                    <span>Animal Deduction</span>
+                </div>
+                <div class="turn-pill" id="turn-badge">Turn 1 / 20</div>
+            </div>
+
+            <div class="progress-wrap">
+                <div class="progress-track">
+                    <div class="progress-fill" id="progress-fill" style="width:5%"></div>
+                </div>
+                <div class="progress-meta">
+                    <span>Deduction progress</span>
+                    <span id="progress-pct">5%</span>
+                </div>
+            </div>
+
+            <div class="card q-card">
+                <div class="q-eyebrow" id="q-eyebrow">Question 01</div>
+                <div class="q-bubble" id="q-bubble">1</div>
+                <div class="q-text" id="q-text">Loading…</div>
+                <div class="conf-pill conf-EXPLORING" id="conf-pill">Exploring</div>
+            </div>
+
+            <div class="answers-grid" id="answers-grid">
+                <button class="ans-btn yes"       onclick="sendAnswer('YES')">✓ Yes</button>
+                <button class="ans-btn no"        onclick="sendAnswer('NO')">✗ No</button>
+                <button class="ans-btn sometimes" onclick="sendAnswer('SOMETIMES')">~ Sometimes</button>
+                <button class="ans-btn unknown"   onclick="sendAnswer('UNKNOWN')">? Unknown</button>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner-wrap"><div class="spinner"></div></div>
+                <div class="loading-text">Fauna is thinking…</div>
+            </div>
+
+            <div class="info-panel" id="info-panel">
+                <div class="info-row">
+                    <div class="info-label">Category trail</div>
+                    <div class="info-val" id="info-category">—</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Top hypotheses</div>
+                    <div class="info-val" id="info-hyps">—</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Reasoning</div>
+                    <div class="info-val" id="info-reason">—</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── SUCCESS SCREEN ── -->
+        <div id="success-screen" class="screen">
+            <div class="card" style="text-align:center">
+                <div class="result-icon" id="result-emoji">🎯</div>
+                <h2 class="result-title">Deduction Complete</h2>
+                <p class="result-sub" id="success-sub">Fauna identified your animal.</p>
+
+                <div class="answer-reveal">
+                    <div class="answer-reveal-label">The animal was</div>
+                    <div class="answer-reveal-val" id="final-answer-val">—</div>
+                </div>
+
+                <div class="summary-box" id="summary-box">
+                    <div class="summary-label">📚 About this animal</div>
+                    <p class="summary-text" id="summary-text"></p>
+                </div>
+
+                <div class="deduction-box" id="deduction-box">
+                    <h4>Deduction path</h4>
+                    <ol id="deduction-list"></ol>
+                </div>
+
+                <div class="btn-grid">
+                    <button class="btn" onclick="playAgain()">Play Again</button>
+                    <button class="btn-ghost" onclick="showScreen('start-screen')">Home</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── CORRECTION SCREEN ── -->
+        <div id="correction-screen" class="screen">
+            <div class="card" style="text-align:center">
+                <div class="result-icon">🤔</div>
+                <h2 class="result-title">Almost!</h2>
+                <p class="result-sub">What animal were you thinking of?</p>
+                <input type="text" class="correction-input" id="correction-input"
+                       placeholder="Enter the animal…"
+                       onkeypress="if(event.key==='Enter') submitCorrection()">
+                <button class="btn" onclick="submitCorrection()">Reveal Answer</button>
+            </div>
+        </div>
+
+    </div>
+<script>
+    let busy = false;
+
+    const ANIMAL_EMOJIS = {
+    // Mammals
+    dog: '🐕', cat: '🐈', lion: '🦁', tiger: '🐅', elephant: '🐘',
+    giraffe: '🦒', zebra: '🦓', horse: '🐴', cow: '🐄', sheep: '🐑',
+    pig: '🐖', rabbit: '🐇', mouse: '🐁', rat: '🐀', hamster: '🐹',
+    bat: '🦇', dolphin: '🐬', whale: '🐋', monkey: '🐒', chimpanzee: '🐵',
+    gorilla: '🦍', orangutan: '🦧', bear: '🐻', wolf: '🐺', fox: '🦊',
+    deer: '🦌', panda: '🐼', cheetah: '🐆', leopard: '🐆', hippopotamus: '🦛',
+    rhinoceros: '🦏', kangaroo: '🦘', squirrel: '🐿️', raccoon: '🦝', skunk: '🦨',
+    otter: '🦦', seal: '🦭', walrus: '🦭', manatee: '🐋', platypus: '🦆',
+    beaver: '🦫', moose: '🦌', reindeer: '🦌', camel: '🐪', llama: '🦙',
+    goat: '🐐', donkey: '🫏', bison: '🦬', hyena: '🐺', meerkat: '🐿️',
+    badger: '🦡', ferret: '🦨', hedgehog: '🦔', porcupine: '🦔', armadillo: '🐢',
+    sloth: '🦥', koala: '🐨', capybara: '🦫', pangolin: '🦔',
+
+    // Birds
+    eagle: '🦅', penguin: '🐧', parrot: '🦜', chicken: '🐔', duck: '🦆',
+    owl: '🦉', crow: '🐦', raven: '🐦', seagull: '🐦', flamingo: '🦩',
+    swan: '🦢', goose: '🦆', turkey: '🦃', peacock: '🦚', hummingbird: '🐦',
+    woodpecker: '🐦', pelican: '🐦', ostrich: '🦃', kiwi: '🐦', puffin: '🐦',
+    falcon: '🦅', hawk: '🦅', vulture: '🦅', robin: '🐦', sparrow: '🐦',
+    canary: '🐦', finch: '🐦', budgie: '🦜', cockatiel: '🦜', lovebird: '🦜',
+
+    // Reptiles
+    snake: '🐍', crocodile: '🐊', turtle: '🐢', lizard: '🦎', chameleon: '🦎',
+    gecko: '🦎', iguana: '🦎', 'komodo dragon': '🐊', alligator: '🐊',
+    tortoise: '🐢', terrapin: '🐢', python: '🐍', cobra: '🐍',
+    rattlesnake: '🐍', 'gila monster': '🦎',
+
+    // Fish
+    shark: '🦈', clownfish: '🐠', salmon: '🐟', goldfish: '🐠', angelfish: '🐠',
+    seahorse: '🦑', eel: '🐍', stingray: '🐡', pufferfish: '🐡', swordfish: '🐟',
+    tuna: '🐟', cod: '🐟', trout: '🐟', catfish: '🐟', carp: '🐟',
+
+    // Invertebrates
+    bee: '🐝', butterfly: '🦋', spider: '🕷️', octopus: '🐙', ant: '🐜',
+    mosquito: '🦟', dragonfly: '🦋', ladybug: '🐞', moth: '🦋', grasshopper: '🦗',
+    caterpillar: '🐛', worm: '🐛', snail: '🐌', slug: '🐌', centipede: '🐛',
+    millipede: '🐛', scorpion: '🦂', crab: '🦀', lobster: '🦞', shrimp: '🦐',
+    squid: '🦑', cuttlefish: '🦑', nautilus: '🐚', jellyfish: '🪼', starfish: '⭐',
+    'sea urchin': '🦔', coral: '🪸',
+
+    // Amphibians
+    frog: '🐸', toad: '🐸', salamander: '🦎', newt: '🦎', axolotl: '🦎',
+    caecilian: '🐍', mudpuppy: '🦎', hellbender: '🦎'
+};
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function setLoading(on) {
+        document.getElementById('loading').classList.toggle('active', on);
+        document.getElementById('answers-grid').style.display = on ? 'none' : 'grid';
+    }
+
+    function disableBtns(on) {
+        document.querySelectorAll('.ans-btn').forEach(b => b.disabled = on);
+    }
+
+    function reset() { busy = false; setLoading(false); disableBtns(false); }
+
+    function updateUI(d) {
+        const turn = d.turn || 1;
+        const pct  = Math.max(5, Math.round((turn / 20) * 100));
+
+        document.getElementById('turn-badge').textContent   = `Turn ${turn} / 20`;
+        document.getElementById('q-bubble').textContent     = turn;
+        document.getElementById('q-eyebrow').textContent    = d.status === 'GUESSING' ? 'Final Guess' : `Question ${String(turn).padStart(2,'0')}`;
+        document.getElementById('progress-fill').style.width = pct + '%';
+        document.getElementById('progress-pct').textContent  = pct + '%';
+
+        let q = d.question || d.question_full || '…';
+        if (!q.endsWith('?')) q += '?';
+        document.getElementById('q-text').textContent = q;
+
+        const conf = d.confidence || 'EXPLORING';
+        const pill = document.getElementById('conf-pill');
+        pill.className = 'conf-pill conf-' + conf;
+        pill.textContent = conf.charAt(0) + conf.slice(1).toLowerCase();
+
+        document.getElementById('info-category').textContent = d.category_tree || '—';
+        const hyps = d.hypotheses || [];
+        document.getElementById('info-hyps').innerHTML = hyps.length ? hyps.map(h => '• ' + h).join('<br>') : '—';
+        document.getElementById('info-reason').textContent = d.reasoning || '—';
+    }
+
+    async function api(url, body) {
+        const r = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        if (!r.ok) throw new Error(await r.text() || 'Server error');
+        return r.json();
+    }
+
+    async function startGame() {
+        reset(); setLoading(true); showScreen('game-screen');
+        try {
+            const d = await api('/api/start', {});
+            updateUI(d); setLoading(false);
+        } catch (e) { alert('Error: ' + e.message); showScreen('start-screen'); setLoading(false); }
+    }
+
+    async function sendAnswer(ans) {
+        if (busy) return;
+        busy = true; setLoading(true); disableBtns(true);
+        try {
+            const d = await api('/api/answer', { answer: ans });
+            updateUI(d);
+            if (d.game_over) {
+                d.success ? showSuccess(d) : showScreen('correction-screen');
+                if (!d.success) setTimeout(() => document.getElementById('correction-input').focus(), 100);
+            } else {
+                setLoading(false); disableBtns(false);
+            }
+        } catch (e) { alert('Error: ' + e.message); reset(); }
+        busy = false;
+    }
+
+    async function showSuccess(d) {
+        showScreen('success-screen');
+        const animal = d.final_answer || d.guess || 'your animal';
+        const emoji = ANIMAL_EMOJIS[animal.toLowerCase()] || '🐾';
+        document.getElementById('result-emoji').textContent = emoji;
+        document.getElementById('success-sub').textContent   = `Fauna deduced: ${animal}`;
+        document.getElementById('final-answer-val').textContent = animal.charAt(0).toUpperCase() + animal.slice(1);
+
+        const sb = document.getElementById('summary-box');
+        if (d.summary) {
+            document.getElementById('summary-text').textContent = d.summary;
+            sb.style.display = 'block';
+        } else {
+            sb.style.display = 'none';
+            try {
+                const res = await api('/api/summary', { animal });
+                if (res.summary) {
+                    document.getElementById('summary-text').textContent = res.summary;
+                    sb.style.display = 'block';
+                }
+            } catch (e) {}
+        }
+
+        const pathMatch = (d.raw || '').match(/DEDUCTION_PATH:([\s\S]*?)(?=\n\n|\Z)/);
+        if (pathMatch) {
+            const items = pathMatch[1].match(/\d+\.\s*(.*?)(?=\n\s*\d+\.|\Z)/g) || [];
+            if (items.length) {
+                document.getElementById('deduction-box').style.display = 'block';
+                document.getElementById('deduction-list').innerHTML = items.map(i =>
+                    `<li>${i.replace(/^\d+\.\s*/,'').trim()}</li>`
+                ).join('');
+            } else {
+                document.getElementById('deduction-box').style.display = 'none';
+            }
+        } else {
+            document.getElementById('deduction-box').style.display = 'none';
+        }
+    }
+
+    async function submitCorrection() {
+        const input = document.getElementById('correction-input');
+        const val = input.value.trim();
+        if (!val) return;
+        setLoading(true);
+        try {
+            const d = await api('/api/correct', { correct: val });
+            showSuccess(d); input.value = ''; setLoading(false);
+        } catch (e) { alert('Error: ' + e.message); setLoading(false); }
+    }
+
+    async function playAgain() {
+        await api('/api/reset', {});
+        reset(); showScreen('start-screen');
+    }
+</script>
+</body>
+</html>
