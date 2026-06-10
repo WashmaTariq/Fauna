@@ -1,11 +1,11 @@
-🐾 Fauna — Animal Deduction Engine
+Fauna — Animal Deduction Engine
 A web-based 20 Questions style deductive reasoning game. Think of any animal, and Fauna will deduce it in 20 questions or less using rule-based logic, machine learning ranking, and live Wikipedia data.
  Python 
 
  Flask 
 
  scikit-learn 
-📋 Table of Contents
+Table of Contents
 Features
 Tech Stack
 Project Structure
@@ -16,14 +16,14 @@ API Endpoints
 Architecture
 Contributing
 License
-✨ Features
-🎯 Intelligent Deduction — Rule-based engine with information-gain heuristics narrows 85 animals in ≤ 20 questions
-🤖 ML Enhancement — TF-IDF + KMeans clustering for smart candidate ranking
-🌐 Live Data — Fetches Wikipedia summaries and Google snippets for revealed animals
-🎨 Beautiful UI — Pastel game-inspired design with animations and responsive layout
-⚡ Async Loading — Instant answer reveal with background summary fetching
-🛡️ Robust Handling — Graceful degradation for contradictions and edge cases
-🛠️ Tech Stack
+Features
+Intelligent Deduction — Rule-based engine with information-gain heuristics narrows 85 animals in 20 questions or less
+ML Enhancement — TF-IDF + KMeans clustering for smart candidate ranking
+Live Data — Fetches Wikipedia summaries and Google snippets for revealed animals
+Beautiful UI — Pastel game-inspired design with animations and responsive layout
+Async Loading — Instant answer reveal with background summary fetching
+Robust Handling — Graceful degradation for contradictions and edge cases
+Tech Stack
 Table
 Layer	Technology	Purpose
 Backend	Python + Flask	HTTP server, session management, game logic
@@ -31,10 +31,10 @@ Logic Engine	Custom rule-based class	Question selection, pool filtering, confide
 ML	scikit-learn (TF-IDF + KMeans)	Candidate ranking and clustering
 Scraper	requests + BeautifulSoup	Wikipedia extracts + Google snippets
 Frontend	Vanilla HTML / CSS / JS	UI, animations, API calls
-Data	In-memory Python dicts	85 animals × 30 binary attributes
+Data	In-memory Python dicts	85 animals x 30 binary attributes
 IDE	VS Code	Development environment
-📁 Project Structure
-Text
+Project Structure
+plain
 fauna/
 ├── .vscode/                    # VS Code settings & launch configs
 │   ├── settings.json
@@ -49,9 +49,9 @@ fauna/
 ├── scraper.py                  # Wikipedia API + Google snippet fetcher
 ├── requirements.txt            # Python dependencies
 └── README.md                   # This file
-🚀 Installation
+Installation
 Prerequisites
-Python 3.10+
+Python 3.10 or higher
 pip (Python package manager)
 Git
 VS Code (recommended)
@@ -63,7 +63,7 @@ Step 2 — Create a Virtual Environment
 Windows:
 bash
 python -m venv venv
-venv\Scripts\activate
+venv\Scriptsctivate
 macOS / Linux:
 bash
 python3 -m venv venv
@@ -74,15 +74,15 @@ pip install -r requirements.txt
 Dependencies installed:
 Table
 Package	Version	Purpose
-flask	≥ 3.0.0	Web framework
-requests	≥ 2.31.0	HTTP library for scraping
-beautifulsoup4	≥ 4.12.0	HTML parsing
-scikit-learn	≥ 1.4.0	Machine learning
-numpy	≥ 1.26.0	Numerical computing
-▶️ Running the Project
+flask	>= 3.0.0	Web framework
+requests	>= 2.31.0	HTTP library for scraping
+beautifulsoup4	>= 4.12.0	HTML parsing
+scikit-learn	>= 1.4.0	Machine learning
+numpy	>= 1.26.0	Numerical computing
+Running the Project
 Method 1 — VS Code (Recommended)
 Open the project folder in VS Code
-Press F5 or go to Run → Start Debugging
+Press F5 or go to Run > Start Debugging
 The .vscode/launch.json configuration will automatically start the Flask server
 Open your browser and navigate to http://127.0.0.1:5000/
 Method 2 — Command Line
@@ -101,8 +101,8 @@ set FLASK_APP=app.py
 $env:FLASK_APP="app.py"
 
 flask run --debug
-🎮 How to Play
-Start — Click "Begin Deduction" on the home screen
+How to Play
+Start — Click Begin Deduction on the home screen
 Think — Choose any animal from the database (or beyond!)
 Answer — Respond to each question:
 Yes — The attribute is true for your animal
@@ -111,7 +111,7 @@ Sometimes — Occasionally true
 Unknown — You're unsure; Fauna will work around it
 Guess — Fauna will make its best guess within 20 turns
 Reveal — If wrong, type the correct animal to see the deduction path
-🔌 API Endpoints
+API Endpoints
 Table
 Endpoint	Method	Description
 /	GET	Serves the main game UI
@@ -125,36 +125,36 @@ bash
 curl -X POST http://127.0.0.1:5000/api/start \
   -H "Content-Type: application/json" \
   -d '{}'
-🏗️ Architecture
-Text
-┌─────────────┐      ┌─────────────┐      ┌─────────────┐
-│   Browser   │─────▶│ Flask Server│─────▶│ FaunaEngine │
-│(index.html) │      │   (app.py)  │      │  (Logic)    │
-└─────────────┘      └─────────────┘      └─────────────┘
-                            │                     │
-                            ▼                     ▼
-                     ┌─────────────┐      ┌─────────────┐
-                     │  scraper.py │      │   ml.py     │
-                     │ (Wikipedia) │      │ (TF-IDF /   │
-                     │  (Google)   │      │   KMeans)   │
-                     └─────────────┘      └─────────────┘
-                            │
-                            ▼
-                     ┌─────────────┐
-                     │ knowledge.py│
-                     │ (85 animals)│
-                     └─────────────┘
+Architecture
+plain
++-------------+      +-------------+      +-------------+
+|   Browser   |----->| Flask Server|----->| FaunaEngine |
+| (index.html)|      |   (app.py)  |      |  (Logic)    |
++-------------+      +-------------+      +-------------+
+                            |                     |
+                            v                     v
+                     +-------------+      +-------------+
+                     |  scraper.py |      |   ml.py     |
+                     | (Wikipedia) |      | (TF-IDF /   |
+                     |  (Google)   |      |   KMeans)   |
+                     +-------------+      +-------------+
+                            |
+                            v
+                     +-------------+
+                     | knowledge.py|
+                     | (85 animals)|
+                     +-------------+
 Core Algorithm
 Information Gain — For each question, calculate min(yes_count, no_count) to find the best split
 Tier Priority — Type questions (Tier 1) get a massive bonus so they're always asked first
 Pool Safety — If a contradiction empties the pool, fall back to the last safe state
 ML Ranking — TF-IDF similarity re-orders top hypotheses based on confirmed attributes
-📝 VS Code Configuration
+VS Code Configuration
 The .vscode/ folder contains pre-configured settings:
 settings.json — Python interpreter paths, linting, formatting
 launch.json — Debug configuration to run Flask with F5
 No additional setup needed — just open the folder and press F5.
-🤝 Contributing
+Contributing
 Contributions are welcome! Here's how to contribute:
 Fork the repository
 Create a feature branch: git checkout -b feature/amazing-feature
@@ -166,9 +166,9 @@ Add more animals to knowledge.py
 Improve the ML ranking algorithm
 Add sound effects or animations
 Implement a leaderboard or multiplayer mode
-📄 License
+License
 This project is licensed under the MIT License.
-Text
+plain
 MIT License
 
 Copyright (c) 2026 Fauna Project
@@ -186,8 +186,8 @@ in all copies or substantial portions of the Software.
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-🙏 Acknowledgments
+Acknowledgments
 Wikipedia API for animal knowledge
 scikit-learn for ML utilities
 Flask team for the lightweight web framework
-The classic "20 Questions" game for the original concept
+The classic 20 Questions game for the original concept
