@@ -219,8 +219,6 @@ Does it bark?            -> Yes
 🐶 Is it a Dog?
 ```
 
----
-
 ## 🔮 Future Improvements
 
 - Larger animal database
