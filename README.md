@@ -233,10 +233,6 @@ Does it bark?            -> Yes
 
 ---
 
-## 👥 Authors
-
-**Washma Tariq** · **Eman Ishtiaq** · **Malaika Baqi**
-Department of Computer Science — Session 2026
 
 ---
 
