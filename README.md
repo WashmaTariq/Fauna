@@ -217,7 +217,9 @@ Is it kept as a pet?     -> Yes
 Does it bark?            -> Yes
 
 🐶 Is it a Dog?
+
 ```
+
 
 ## 🔮 Future Improvements
 
@@ -231,8 +233,6 @@ Does it bark?            -> Yes
 
 ---
 
-
----
 
 ## 📄 License
 
